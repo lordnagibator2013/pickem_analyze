@@ -1,8 +1,15 @@
 USE pickem;
 
 INSERT INTO users (user_id, username, premier_rating, region)
-SELECT 1, 'demo_player', 15000, 'Vladivostok'
-WHERE 1 NOT IN (SELECT user_id FROM users);
+SELECT user_id, username, premier_rating, region
+FROM VALUES(
+    'user_id UInt64, username String, premier_rating UInt16, region String',
+    (1, 'demo_player', 15000, 'Vladivostok'),
+    (2, 'moscow_player', 17500, 'Moscow'),
+    (3, 'tokyo_player', 16500, 'Tokyo'),
+    (4, 'new_york_player', 19000, 'New York')
+)
+WHERE user_id NOT IN (SELECT user_id FROM users);
 
 INSERT INTO teams (team_id, team_name, hltv_ranking)
 SELECT team_id, team_name, hltv_ranking

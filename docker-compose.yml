@@ -4,6 +4,7 @@ services:
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in .env}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_ALWAYS_RUN_INITDB_SCRIPTS: "1"
     ports:
       - "127.0.0.1:${CLICKHOUSE_PORT:-8123}:8123"
     volumes:
