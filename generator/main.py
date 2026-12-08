@@ -2,12 +2,15 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from math import isfinite
 from os import environ
+from pathlib import Path
 from random import Random
-from time import monotonic, sleep
+from signal import SIGINT, SIGTERM, signal
+from time import monotonic
 from uuid import uuid4
 
 import clickhouse_connect
 
+from delivery import BatchWriter, Shutdown, StopRequested, retry
 from seasonality import city_zone, plan_batch
 
 
@@ -44,51 +47,40 @@ def make_batch(user_ids, team_ids, rng, timestamp, stage, days_until_stage):
     return pickems, facts
 
 
-def write_batch(client, pickems, facts):
-    client.insert(
-        "pickems",
-        pickems,
-        column_names=("pickem_id", "user_id", "timestamp", "stage"),
-    )
-    client.insert(
-        "pickem_facts",
-        facts,
-        column_names=(
-            "fact_id",
-            "pickem_id",
-            "team_id",
-            "timestamp",
-            "stage",
-            "prediction_type",
-            "team_odds_at_pick",
-            "days_until_stage",
-        ),
-    )
-
-
-def write_demo_pickem(client):
-    users, team_ids = load_catalog(client)
+def write_demo_pickem(users, team_ids, writer):
     pickem, facts = make_pickem(users[0][0], team_ids[:len(DEMO_ODDS)], DEMO_ODDS, datetime.now(UTC))
-    write_batch(client, [pickem], facts)
+    writer.write([pickem], facts)
     print(f"Пикем {pickem[0]} записан. Прогнозов: {len(facts)}")
 
 
-def run_stream(client, size, interval, seed):
-    users, team_ids = load_catalog(client)
+def run_stream(users, team_ids, writer, stopped, size, interval, seed):
     user_ids = [user_id for user_id, _ in users]
     user_zones = [city_zone(region) for _, region in users]
     rng = Random(seed)
-    while True:
+    while not stopped.is_set():
         deadline = monotonic() + interval
         timestamp = datetime.now(UTC)
         selected_users, stage, days, spike = plan_batch(user_ids, user_zones, size, timestamp, rng)
         if selected_users:
             pickems, facts = make_batch(selected_users, team_ids, rng, timestamp, stage, days)
-            write_batch(client, pickems, facts)
+            writer.write(pickems, facts)
             print(f"Пикемов: {len(pickems)}. Прогнозов: {len(facts)}")
             if spike:
                 print(f"Всплеск активности: {timestamp.isoformat()}, {stage}")
-        sleep(max(0, deadline - monotonic()))
+        stopped.wait(max(0, deadline - monotonic()))
+
+
+def connect():
+    return clickhouse_connect.get_client(
+        host=environ.get("CLICKHOUSE_HOST", "localhost"),
+        port=int(environ.get("CLICKHOUSE_PORT", "8123")),
+        database="pickem",
+        username=environ["CLICKHOUSE_USER"],
+        password=environ["CLICKHOUSE_PASSWORD"],
+        connect_timeout=3,
+        send_receive_timeout=5,
+        query_retries=0,
+    )
 
 
 def main():
@@ -103,20 +95,31 @@ def main():
     if not isfinite(interval) or interval <= 0:
         raise ValueError("GENERATOR_INTERVAL_SECONDS должен быть положительным числом")
 
-    client = clickhouse_connect.get_client(
-        host=environ.get("CLICKHOUSE_HOST", "localhost"),
-        port=int(environ.get("CLICKHOUSE_PORT", "8123")),
-        database="pickem",
-        username=environ["CLICKHOUSE_USER"],
-        password=environ["CLICKHOUSE_PASSWORD"],
-    )
+    stopped = Shutdown()
+    signal(SIGINT, stopped.request)
+    signal(SIGTERM, stopped.request)
+    directory = Path(environ.get("GENERATOR_STATE_DIR", ".generator-state"))
+
     try:
-        if mode == "stream":
-            run_stream(client, size, interval, seed)
-        else:
-            write_demo_pickem(client)
-    finally:
-        client.close()
+        client = retry(connect, stopped)
+        try:
+            if stopped.is_set():
+                return
+            writer = BatchWriter(client, directory, stopped)
+            writer.resume()
+            if stopped.is_set():
+                return
+            users, team_ids = retry(lambda: load_catalog(client), stopped)
+            if stopped.is_set():
+                return
+            if mode == "stream":
+                run_stream(users, team_ids, writer, stopped, size, interval, seed)
+            else:
+                write_demo_pickem(users, team_ids, writer)
+        finally:
+            client.close()
+    except StopRequested:
+        print("Генератор остановлен. Незавершённые батчи сохраняются для следующего запуска.")
 
 
 if __name__ == "__main__":

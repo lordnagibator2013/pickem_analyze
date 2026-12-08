@@ -45,3 +45,6 @@ CREATE TABLE IF NOT EXISTS pickem_facts
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(timestamp)
 ORDER BY (pickem_id, team_id);
+
+ALTER TABLE pickems MODIFY SETTING non_replicated_deduplication_window = 1000;
+ALTER TABLE pickem_facts MODIFY SETTING non_replicated_deduplication_window = 1000;

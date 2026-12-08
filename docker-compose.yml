@@ -31,9 +31,14 @@ services:
       GENERATOR_BATCH_SIZE: ${GENERATOR_BATCH_SIZE:-5}
       GENERATOR_INTERVAL_SECONDS: ${GENERATOR_INTERVAL_SECONDS:-1.5}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
+      GENERATOR_STATE_DIR: /var/lib/pickem-generator
     depends_on:
       clickhouse:
         condition: service_healthy
+    stop_grace_period: 30s
+    volumes:
+      - generator_state:/var/lib/pickem-generator
 
 volumes:
   clickhouse_data:
+  generator_state:
