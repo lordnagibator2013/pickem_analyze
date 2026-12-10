@@ -113,3 +113,26 @@ SELECT
 FROM team_prediction_minute_stats AS s
 JOIN teams AS t ON t.team_id = s.team_id
 GROUP BY s.minute, s.stage, s.team_id, t.team_name, t.hltv_ranking, s.prediction_type;
+
+CREATE OR REPLACE VIEW pickem_summary AS
+SELECT
+    p.pickem_id AS pickem_id,
+    p.timestamp AS timestamp,
+    p.stage AS stage,
+    p.user_id AS user_id,
+    u.username AS username,
+    u.premier_rating AS premier_rating,
+    u.region AS region,
+    multiIf(
+        u.premier_rating < 12000, 'low (<12k)',
+        u.premier_rating < 20000, 'mid (12k-20k)',
+        'high (20k+)'
+    ) AS rating_tier,
+    count(f.fact_id) AS picks_count,
+    round(avg(toFloat64(f.team_odds_at_pick)), 2) AS avg_odds,
+    max(f.team_odds_at_pick) AS max_odds,
+    any(f.days_until_stage) AS days_until_stage
+FROM pickems AS p
+JOIN users AS u ON u.user_id = p.user_id
+JOIN pickem_facts AS f ON f.pickem_id = p.pickem_id
+GROUP BY p.pickem_id, p.timestamp, p.stage, p.user_id, u.username, u.premier_rating, u.region;
