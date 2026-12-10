@@ -35,7 +35,11 @@ FROM VALUES(
     (29, 'brooklyn_deagle', 23700, 'New York'),
     (30, 'br_major_hype', 17800, 'Sao Paulo'),
     (31, 'favela_flick', 9800, 'Sao Paulo'),
-    (32, 'paulista_igl', 24900, 'Sao Paulo')
+    (32, 'paulista_igl', 24900, 'Sao Paulo'),
+    (33, 'queens_silver', 6800, 'New York'),
+    (34, 'bronx_rush', 9400, 'New York'),
+    (35, 'akiba_eco', 7900, 'Tokyo'),
+    (36, 'osaka_silver', 5800, 'Tokyo')
 )
 WHERE user_id NOT IN (SELECT user_id FROM users);
 

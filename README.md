@@ -25,7 +25,7 @@ flowchart LR
 
 Нормализованная схема позволяет анализировать как отдельные прогнозы, так и **пикем как целое** (10 уникальных команд на стадию: `2×3-0`, `6×advance`, `2×0-3`):
 
-1. **`users`** (`MergeTree`, `ORDER BY user_id`) — справочник 32 игроков из 8 регионов (`user_id`, `username`, `premier_rating`, `region`).
+1. **`users`** (`MergeTree`, `ORDER BY user_id`) — справочник 36 игроков из 8 регионов (`user_id`, `username`, `premier_rating`, `region`).
 2. **`teams`** (`MergeTree`, `ORDER BY team_id`) — справочник 16 команд мейджора (`team_id`, `team_name`, `hltv_ranking`).
 3. **`pickems`** (`MergeTree`, `PARTITION BY toYYYYMM(timestamp)`) — заголовки пикемов (`pickem_id`, `user_id`, `timestamp`, `stage`).
 4. **`pickem_facts`** (`MergeTree`, `PARTITION BY toYYYYMM(timestamp)`) — детали прогнозов (`fact_id`, `pickem_id`, `team_id`, `timestamp`, `stage`, `prediction_type`, `team_odds_at_pick`, `days_until_stage`).
