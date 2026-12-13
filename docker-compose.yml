@@ -68,7 +68,7 @@ services:
     command: ["python", "/app/init_superset.py"]
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in .env}
-      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:-admin}
+      SUPERSET_ADMIN_USER: ${SUPERSET_ADMIN_USER:?Set SUPERSET_ADMIN_USER in .env}
       SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in .env}
       SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@pickem.local}
       SUPERSET_DB_HOST: postgres
@@ -121,7 +121,7 @@ services:
     ports:
       - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
     environment:
-      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-pickem_jupyter}
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:?Set JUPYTER_TOKEN in .env}
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_PORT: "8123"
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in .env}
