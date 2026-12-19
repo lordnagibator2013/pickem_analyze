@@ -27,7 +27,7 @@ def ensure_database(db, Database):
             database_name="ClickHouse Pickem",
             sqlalchemy_uri=uri,
             expose_in_sqllab=True,
-            allow_run_async=True,
+            allow_run_async=False,
             allow_ctas=False,
             allow_cvas=False,
             allow_dml=False,
@@ -36,6 +36,7 @@ def ensure_database(db, Database):
     else:
         database.sqlalchemy_uri = uri
         database.expose_in_sqllab = True
+        database.allow_run_async = False
     db.session.commit()
     return database
 
