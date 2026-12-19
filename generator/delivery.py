@@ -5,7 +5,7 @@ from os import fsync
 from time import monotonic, sleep
 from uuid import UUID
 
-from clickhouse_connect.driver.exceptions import OperationalError
+from clickhouse_connect.driver.exceptions import DatabaseError, OperationalError
 
 
 PICKEM_COLUMNS = ("pickem_id", "user_id", "timestamp", "stage")
@@ -50,7 +50,7 @@ def retry(operation, stopped):
     while True:
         try:
             return operation()
-        except OperationalError as error:
+        except (OperationalError, DatabaseError) as error:
             if stopped.is_set():
                 raise StopRequested from error
             print(f"ClickHouse недоступен. Повтор через {delay} сек.")

@@ -18,7 +18,7 @@ SLOTS_3_0 = 2
 SLOTS_0_3 = 2
 SLOTS_ADVANCE = 6
 TOTAL_SLOTS = SLOTS_3_0 + SLOTS_0_3 + SLOTS_ADVANCE
-BACKFILL_FLUSH_PICKEMS = 250
+BACKFILL_FLUSH_PICKEMS = 500
 
 
 def load_catalog(client):
@@ -177,7 +177,7 @@ def write_demo_pickem(users, teams, writer, seed):
     print(f"Пикем {pickem[0]} записан. Прогнозов: {len(facts)}")
 
 
-def run_backfill(client, users, teams, writer, stopped, size, hours, step_seconds, seed):
+def run_backfill(client, users, teams, writer, stopped, size, interval, hours, step_seconds, seed):
     if hours <= 0:
         return
     existing = retry(
@@ -193,6 +193,7 @@ def run_backfill(client, users, teams, writer, stopped, size, hours, step_second
     rng = Random(seed + 1000)
     now = datetime.now(UTC)
     step = timedelta(seconds=step_seconds)
+    effective_size = size * (step_seconds / interval)
     current = now - timedelta(hours=hours)
     end = now - step
 
@@ -205,7 +206,7 @@ def run_backfill(client, users, teams, writer, stopped, size, hours, step_second
         selected, stage, days, _, shock_team_id = plan_batch(
             users,
             user_zones,
-            size,
+            effective_size,
             current,
             rng,
             top_team_ids,
@@ -273,7 +274,7 @@ def main():
     mode = environ.get("GENERATOR_MODE", "demo")
     if mode not in ("demo", "stream"):
         raise ValueError("GENERATOR_MODE должен быть demo или stream")
-    size = int(environ.get("GENERATOR_BATCH_SIZE", "3"))
+    size = int(environ.get("GENERATOR_BATCH_SIZE", "2"))
     interval = float(environ.get("GENERATOR_INTERVAL_SECONDS", "2.0"))
     seed = int(environ.get("GENERATOR_SEED", "42"))
     backfill_hours = int(environ.get("GENERATOR_BACKFILL_HOURS", "48"))
@@ -312,6 +313,7 @@ def main():
                     writer,
                     stopped,
                     size,
+                    interval,
                     backfill_hours,
                     backfill_step,
                     seed,
