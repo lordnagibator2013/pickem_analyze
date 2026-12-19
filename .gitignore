@@ -1,5 +1,6 @@
 .env
 .venv/
+.vscode/
 __pycache__/
 .generator-state/
 .ipynb_checkpoints/

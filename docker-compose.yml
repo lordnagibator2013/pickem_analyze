@@ -1,6 +1,7 @@
 services:
   clickhouse:
     image: clickhouse/clickhouse-server:26.8.55.16-alpine
+    restart: unless-stopped
     environment:
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in .env}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
@@ -23,12 +24,13 @@ services:
 
   generator:
     build: ./generator
+    restart: unless-stopped
     environment:
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:?Set CLICKHOUSE_USER in .env}
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
       GENERATOR_MODE: ${GENERATOR_MODE:-stream}
-      GENERATOR_BATCH_SIZE: ${GENERATOR_BATCH_SIZE:-3}
+      GENERATOR_BATCH_SIZE: ${GENERATOR_BATCH_SIZE:-2}
       GENERATOR_INTERVAL_SECONDS: ${GENERATOR_INTERVAL_SECONDS:-2.0}
       GENERATOR_SEED: ${GENERATOR_SEED:-42}
       GENERATOR_BACKFILL_HOURS: ${GENERATOR_BACKFILL_HOURS:-48}
@@ -43,6 +45,7 @@ services:
 
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${SUPERSET_DB_USER:?Set SUPERSET_DB_USER in .env}
       POSTGRES_PASSWORD: ${SUPERSET_DB_PASSWORD:?Set SUPERSET_DB_PASSWORD in .env}
@@ -57,6 +60,7 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -92,6 +96,7 @@ services:
 
   superset:
     build: ./superset
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${SUPERSET_PORT:-8088}:8088"
     environment:
@@ -118,6 +123,7 @@ services:
 
   jupyter:
     build: ./jupyter
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${JUPYTER_PORT:-8888}:8888"
     environment:
